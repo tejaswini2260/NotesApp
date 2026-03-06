@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Notes App</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(to right, #4facfe, #00f2fe);
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            width: 400px;
+            margin: 50px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 5px 15px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            resize: none;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 10px 15px;
+            border: none;
+            background: #007bff;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin-top: 20px;
+        }
+
+        li {
+            background: #f9f9f9;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .actions button {
+            margin-left: 5px;
+            background: #28a745;
+        }
+
+        .actions button.delete {
+            background: #dc3545;
+        }
+
+        .actions button:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>📝 Notes App</h1>
+
+        <textarea id="noteInput" placeholder="Write your note..."></textarea>
+        <br>
+        <button onclick="addNote()">Add Note</button>
+
+        <ul id="notesList"></ul>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:3000/notes";
+
+        // Load notes
+        async function fetchNotes() {
+            const res = await fetch(API_URL);
+            const notes = await res.json();
+
+            const list = document.getElementById("notesList");
+            list.innerHTML = "";
+
+            notes.forEach(note => {
+                const li = document.createElement("li");
+
+                li.innerHTML = `
+                    <span>${note.content}</span>
+                    <div class="actions">
+                        <button onclick="editNote('${note._id}', '${note.content}')">Edit</button>
+                        <button class="delete" onclick="deleteNote('${note._id}')">Delete</button>
+                    </div>
+                `;
+
+                list.appendChild(li);
+            });
+        }
+
+        // Add note
+        async function addNote() {
+            const input = document.getElementById("noteInput");
+            const content = input.value;
+
+            if (!content) {
+                alert("Enter note");
+                return;
+            }
+
+            await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content })
+            });
+
+            input.value = "";
+            fetchNotes();
+        }
+
+        // Delete note
+        async function deleteNote(id) {
+            await fetch(`${API_URL}/${id}`, {
+                method: "DELETE"
+            });
+            fetchNotes();
+        }
+
+        // Edit note
+        async function editNote(id, oldContent) {
+            const newContent = prompt("Edit note:", oldContent);
+
+            if (!newContent) return;
+
+            await fetch(`${API_URL}/${id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: newContent })
+            });
+
+            fetchNotes();
+        }
+
+        // Load notes on start
+        fetchNotes();
+    </script>
+
+</body>
+</html>
